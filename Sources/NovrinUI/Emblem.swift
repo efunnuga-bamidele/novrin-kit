@@ -49,6 +49,7 @@ public struct EmblemView: View {
     let emblem: Emblem
     let moving: Bool
     @Environment(\.accessibilityReduceMotion) private var calm
+    @State private var watched = false
 
     public init(_ emblem: Emblem, moving: Bool = false) {
         self.emblem = emblem
@@ -58,12 +59,13 @@ public struct EmblemView: View {
     public var body: some View {
         Group {
             if moving, !calm {
-                TimelineView(.animation(minimumInterval: 1 / 30)) { frame in
+                TimelineView(.animation(minimumInterval: 1 / 30, paused: !watched)) { frame in
                     let t = frame.date.timeIntervalSinceReferenceDate
                     drawing(glyph: -1.5 + 4.5 * sin(t * .pi / 3.4), sheen: sheen(t))
                         .rotationEffect(.degrees(0.1 + 1.1 * sin(t * .pi / 5)))
                         .offset(y: -1 + 6 * sin(t * .pi / 5))
                 }
+                .background(WindowWatcher(watched: $watched))
             } else {
                 drawing(glyph: 0, sheen: nil)
             }
@@ -140,5 +142,31 @@ public struct AppIconView: View {
             EmblemView(emblem).frame(width: 580, height: 580)
         }
         .frame(width: 1024, height: 1024)
+    }
+}
+
+/// True while the window can be seen and its app is the active one. SwiftUI goes on animating in a closed window,
+/// which costs a menu-bar app battery all day.
+private struct WindowWatcher: NSViewRepresentable {
+    @Binding var watched: Bool
+
+    func makeNSView(context: Context) -> Watcher { Watcher() }
+    func updateNSView(_ view: Watcher, context: Context) { view.report = { [$watched] now in if $watched.wrappedValue != now { $watched.wrappedValue = now } } }
+
+    final class Watcher: NSView {
+        var report: (Bool) -> Void = { _ in }
+
+        override func viewDidMoveToWindow() {
+            super.viewDidMoveToWindow()
+            let center = NotificationCenter.default
+            center.removeObserver(self)
+            guard let window else { return }
+            center.addObserver(self, selector: #selector(look), name: NSWindow.didChangeOcclusionStateNotification, object: window)
+            for name in [NSApplication.didBecomeActiveNotification, NSApplication.didResignActiveNotification] { center.addObserver(self, selector: #selector(look), name: name, object: nil) }
+            // Not during SwiftUI's own update
+            DispatchQueue.main.async { [weak self] in self?.look() }
+        }
+
+        @objc private func look() { report(NSApp.isActive && window?.occlusionState.contains(.visible) == true) }
     }
 }
