@@ -14,7 +14,12 @@ import SwiftUI
         window.backgroundColor = NSColor(Color(hex: 0x10063A))
         let host = NSHostingView(rootView: content)
         host.sizingOptions = []
-        window.contentView = host
+        // As the window's own content view, SwiftUI would set the smallest size back to nothing
+        let box = NSView(frame: NSRect(origin: .zero, size: window.contentLayoutRect.size))
+        host.frame = box.bounds
+        host.autoresizingMask = [.width, .height]
+        box.addSubview(host)
+        window.contentView = box
         window.contentMinSize = minimum
         window.center()
         window.setFrameAutosaveName(title)
