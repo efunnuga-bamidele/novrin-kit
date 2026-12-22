@@ -30,6 +30,16 @@ import Carbon.HIToolbox
         return true
     }
 
+    /// Whether macOS itself uses these keys, as switched on in Keyboard settings.
+    public static func isMacShortcut(_ combo: KeyCombo) -> Bool {
+        var list: Unmanaged<CFArray>?
+        guard CopySymbolicHotKeys(&list) == noErr, let all = list?.takeRetainedValue() as? [[String: Any]] else { return false }
+        return all.contains {
+            $0[kHISymbolicHotKeyEnabled as String] as? Bool == true && $0[kHISymbolicHotKeyCode as String] as? Int == Int(combo.keyCode)
+                && ($0[kHISymbolicHotKeyModifiers as String] as? Int).map { $0 & (cmdKey | optionKey | controlKey | shiftKey) } == Int(combo.carbonModifiers)
+        }
+    }
+
     public func remove(_ name: String) {
         guard let id = names.removeValue(forKey: name), let entry = entries.removeValue(forKey: id) else { return }
         UnregisterEventHotKey(entry.ref)

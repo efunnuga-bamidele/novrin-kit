@@ -28,7 +28,12 @@ public struct ShortcutField: View {
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didResignActiveNotification)) { _ in if recording { stop() } }
     }
 
+    /// Two fields waiting for keys at once would leave one of them listening.
+    private static var stopOther: (() -> Void)?
+
     private func start() {
+        Self.stopOther?()
+        Self.stopOther = stop
         problem = nil
         recording = true
         HotKeys.shared.suspended = true
@@ -45,6 +50,8 @@ public struct ShortcutField: View {
     }
 
     private func stop() {
+        guard monitor != nil else { return }
+        Self.stopOther = nil
         if let monitor { NSEvent.removeMonitor(monitor) }
         monitor = nil
         recording = false
