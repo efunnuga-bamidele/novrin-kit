@@ -1,7 +1,7 @@
 #!/bin/bash
 # Builds a Novrin Mac app into dist/: the .app and a .dmg.
 #   scripts/package-app.sh ../novrin-solar/macos [--app-only]
-# The folder holds Package.swift, app.env and, optionally, Info.extra.plist; VERSION is in it or its parent.
+# The folder holds Package.swift, app.env and, optionally, Info.extra.plist and app.entitlements; VERSION is in it or its parent.
 set -euo pipefail
 cd "${1:?usage: package-app.sh <app folder> [--app-only]}"
 only_app="${2:-}"
@@ -45,7 +45,11 @@ if [ -f Info.extra.plist ]; then /usr/libexec/PlistBuddy -c "Merge Info.extra.pl
 plutil -lint -s "$plist"
 
 # Signed for this Mac only. Without a paid Apple Developer account, other Macs ask once, in Privacy & Security.
-codesign --force --sign - --options runtime "$app"
+if [ -f app.entitlements ]; then
+  codesign --force --sign - --options runtime --entitlements app.entitlements "$app"
+else
+  codesign --force --sign - --options runtime "$app"
+fi
 codesign --verify --strict "$app"
 
 mkdir -p dist
