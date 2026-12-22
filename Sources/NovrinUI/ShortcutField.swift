@@ -23,6 +23,9 @@ public struct ShortcutField: View {
                 .accessibilityLabel(recording ? "Press the new shortcut" : "Shortcut \(combo.label). Change")
         }
         .onDisappear(perform: stop)
+        // Left half done, it would go on taking every key and keep the shortcut switched off
+        .onReceive(NotificationCenter.default.publisher(for: NSWindow.didResignKeyNotification)) { _ in if recording { stop() } }
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didResignActiveNotification)) { _ in if recording { stop() } }
     }
 
     private func start() {
