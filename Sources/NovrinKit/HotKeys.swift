@@ -34,9 +34,12 @@ import Carbon.HIToolbox
     public static func isMacShortcut(_ combo: KeyCombo) -> Bool {
         var list: Unmanaged<CFArray>?
         guard CopySymbolicHotKeys(&list) == noErr, let all = list?.takeRetainedValue() as? [[String: Any]] else { return false }
+        // Arrows, F-keys, Home, End, Page and ⌦ carry the Fn mark by themselves; elsewhere it means Fn is held, which is another shortcut
+        let fn = 1 << 17, marked = [96, 97, 98, 99, 100, 101, 103, 109, 111, 114, 115, 116, 117, 118, 119, 120, 121, 122, 123, 124, 125, 126].contains(Int(combo.keyCode))
         return all.contains {
-            $0[kHISymbolicHotKeyEnabled as String] as? Bool == true && $0[kHISymbolicHotKeyCode as String] as? Int == Int(combo.keyCode)
-                && ($0[kHISymbolicHotKeyModifiers as String] as? Int).map { $0 & (cmdKey | optionKey | controlKey | shiftKey) } == Int(combo.carbonModifiers)
+            guard $0[kHISymbolicHotKeyEnabled as String] as? Bool == true, $0[kHISymbolicHotKeyCode as String] as? Int == Int(combo.keyCode),
+                  let keys = $0[kHISymbolicHotKeyModifiers as String] as? Int, marked || keys & fn == 0 else { return false }
+            return keys & (cmdKey | optionKey | controlKey | shiftKey) == Int(combo.carbonModifiers)
         }
     }
 
