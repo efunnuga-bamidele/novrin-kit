@@ -156,6 +156,17 @@ public struct PaperPanel<Content: View>: View {
     }
 }
 
+/// The button for the light panel.
+public struct PaperButton: ButtonStyle {
+    @Environment(\.isEnabled) private var enabled
+    public init() {}
+    public func makeBody(configuration: Configuration) -> some View {
+        configuration.label.font(.system(size: 13, weight: .semibold)).padding(.horizontal, 14).frame(height: 32)
+            .background(configuration.isPressed ? Tone.rule : .white, in: .rect(cornerRadius: 9))
+            .overlay(RoundedRectangle(cornerRadius: 9).strokeBorder(Color(hex: 0xDDD6EA))).opacity(enabled ? 1 : 0.45)
+    }
+}
+
 /// One labelled setting in a card.
 public struct SettingRow<Control: View>: View {
     let title: String
