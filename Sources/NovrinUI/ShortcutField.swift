@@ -1,16 +1,16 @@
 import NovrinKit
 import SwiftUI
 
-/// Shows a shortcut; click it and press new keys to change it. ⎋ cancels.
+/// Shows a shortcut, or “None”; click it and press new keys to change it. ⎋ cancels.
 public struct ShortcutField: View {
-    let combo: KeyCombo
+    let combo: KeyCombo?
     /// Returns a message when the shortcut cannot be used.
     let change: (KeyCombo) -> String?
     @State private var recording = false
     @State private var problem: String?
     @State private var monitor: Any?
 
-    public init(_ combo: KeyCombo, change: @escaping (KeyCombo) -> String?) {
+    public init(_ combo: KeyCombo?, change: @escaping (KeyCombo) -> String?) {
         self.combo = combo
         self.change = change
     }
@@ -18,9 +18,9 @@ public struct ShortcutField: View {
     public var body: some View {
         HStack(spacing: 10) {
             if let problem { Text(problem).font(.system(size: 12)).foregroundStyle(Tone.failure) }
-            Button(recording ? "Press the keys…" : combo.label) { recording ? stop() : start() }
+            Button(recording ? "Press the keys…" : combo?.label ?? "None") { recording ? stop() : start() }
                 .buttonStyle(.chip)
-                .accessibilityLabel(recording ? "Press the new shortcut" : "Shortcut \(combo.label). Change")
+                .accessibilityLabel(recording ? "Press the new shortcut" : combo.map { "Shortcut \($0.label). Change" } ?? "No shortcut. Set one")
         }
         .onDisappear(perform: stop)
         // Left half done, it would go on taking every key and keep the shortcut switched off
